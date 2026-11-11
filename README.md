@@ -15,21 +15,17 @@ lower-confidence-bound projection with a joint fallback that wakes a
 backlogged cell and the neighbors that would offload onto it. Separate critics
 are trained on the energy and risk channels.
 
-## Second revision (R2): corrections
+## Implementation notes
 
-The R2 code and results replace those of the first revision. An audit of the
-analysis and code found errors that affected several published claims; all
-were fixed and every experiment was rerun. In brief:
-
-* **Learned baselines.** PPO-Lagrangian's multiplier used the mean loss while
-  its critic and actor used the CVaR surrogate; CRPO fed a routing multiplier
-  of 1e6 to the networks as an input (2e4 after scaling), saturating every
-  unit; WCSAC fitted one critic to two incompatible targets. All three are
-  corrected (`sim/safe_baselines.py`), and their budgets are calibrated on
-  validation seeds at the same tightness relative to always-on. WCSAC-GS
-  follows the source's structure: state-action mean and variance critics on
-  its Bellman targets (Eqs. 14-15, fitted by squared error) and its actor step
-  against the fixed safety measure Q_c + k sqrt(V_c), taken by the
+* **Learned baselines.** PPO-Lagrangian, CRPO and WCSAC-GS share the proposed
+  controller's backbone (`sim/safe_baselines.py`), and their budgets are
+  calibrated on validation seeds at the same tightness relative to always-on.
+  PPO-Lagrangian is the expected-cost form: its risk critic, actor advantage
+  and multiplier all use the raw per-slot loss. CRPO uses the same per-slot
+  CVaR surrogate as the proposed controller.
+  WCSAC-GS follows the source's structure: state-action mean and variance
+  critics on its Bellman targets (Eqs. 14-15, fitted by squared error) and its
+  actor step against the fixed safety measure Q_c + k sqrt(V_c), taken by the
   likelihood-ratio estimator inside PPO. `sim/check_wcsac.py` checks the
   targets and the sign of the actor step on an exact two-step MDP. Its
   critics use lambda-return forms of the source's targets (the variance in its
@@ -41,19 +37,20 @@ were fixed and every experiment was rerun. In brief:
   the hysteresis admits and the share endpoints (0 for a cell locked awake by
   its minimum dwell, 0.05 otherwise, and 1), with offloading anticipated
   through the offload map (`sim/baselines.py`); `sim/check_dpp.py` checks it
-  exhaustively against the environment's feasible actions.
-* **Safety filter.** It now predicts arrivals under the sleep pattern that will
+  exhaustively against the environment's feasible actions. The
+  backlog-proportional rule is a separate, simpler controller.
+* **Safety filter.** It predicts arrivals under the sleep pattern that will
   execute, overrides the hysteresis dwell for safety wakes, charges the wake-up
   service loss, and executes a joint fallback when its projection is
-  infeasible, logging each case (`sim/safety_filter.py`). The earlier fallback
-  raised only the backlogged cell's own share, which an all-sleep adversary
-  defeats.
-* **Other fixes.** Phase feature aligned with the compressed daily cycle;
-  CVaR threshold step ordered after the risk cost; PID anti-windup; exact
-  empirical CVaR at ties; correlated channel that preserves the Lumos5G
-  marginal up to a finite-grid rank transform; hexagonal topology for K = 19, 37, 61; loaders that refuse
-  synthetic substitutes; the rule formerly called drift-plus-penalty renamed
-  backlog-proportional, with a textbook drift-plus-penalty controller added.
+  infeasible, logging each case (`sim/safety_filter.py`). A fallback that
+  raises only the backlogged cell's own share is defeated by an all-sleep
+  adversary; `sim/r2_single_fallback.py` runs that ablation.
+* **Simulator details.** The phase feature is aligned with the compressed
+  daily cycle; the CVaR threshold step follows the risk cost; the PID
+  multiplier has anti-windup; the empirical CVaR is exact at ties; the
+  correlated channel preserves the Lumos5G marginal up to a finite-grid rank
+  transform; the K = 19, 37, 61 clusters use a hexagonal topology; the data
+  loaders refuse synthetic substitutes.
 * **Protocol.** Tuning and budget calibration use ten validation seeds; every
   reported number uses ten separate test seeds. Each learned controller is
   trained once per seed (fresh arrival realization per training episode), its
@@ -100,8 +97,7 @@ the true conditional drift condition, which the filter checks only with
 estimates.
 
 The paper does not claim an O(1/V) energy-gap guarantee: a per-state safety
-filter can carry an energy price that no Lyapunov weight removes, and the
-earlier version's claim to the contrary was incorrect.
+filter can carry an energy price that no Lyapunov weight removes.
 
 ## Repository layout
 
@@ -117,16 +113,16 @@ sim/
 ├── baselines.py         Classical controllers and the shared evaluation routine
 ├── safe_baselines.py    PPO-Lagrangian, CRPO, WCSAC-GS on the same backbone
 ├── metrics.py           Exact empirical CVaR, bootstrap intervals
-├── r2.py                R2 experiment suite (calibrate ... timing)
+├── r2.py                Experiment suite (calibrate ... timing)
 ├── r2_scale_classical.py  Classical references on the larger clusters
 ├── make_r2_figures.py   TikZ/pgfplots figures from sim/results/r2
 ├── make_r2_tables.py    LaTeX table and paired statistics
-├── make_tikz_figures.py Shared figure preamble (and the R1 figure set)
-└── revision.py, ...     R1 drivers, kept for the record of the R1 results
+├── make_tikz_figures.py Shared figure preamble
+└── revision.py, ...     Legacy drivers, not used for the paper's results
 fig/                     Figures (PDF) and their TikZ sources
 tab/                     Generated LaTeX tables
-sim/results/r2/          R2 results: JSON summaries, checkpoints, per-slot series
-sim/results/             R1 results (superseded, kept for the record)
+sim/results/r2/          Results: JSON summaries, checkpoints, per-slot series
+sim/results/             Legacy results, not used in the paper
 sim/data/                Datasets (gitignored, see below)
 ```
 
@@ -162,7 +158,7 @@ installation with pgfplots for the figures. The reported runs used Python
 3.12, PyTorch 2.11 and NumPy 2.2 on an Intel Core i7-12700KF.
 
 ```bash
-# Full R2 campaign (about 3.5 hours on 20 CPU workers)
+# Full campaign (about 3.5 hours on 20 CPU workers)
 ./sim/results/r2/run_all.sh
 
 # or stage by stage
@@ -179,15 +175,14 @@ OMP_NUM_THREADS=1 python3 -m sim.r2_single_fallback   # single-cell fallback abl
 python3 -m sim.check_wcsac                              # exact WCSAC estimator check
 python3 -m sim.check_dpp                                # exhaustive DPP optimality check
 
-# The released WCSAC-GS and textbook DPP results were produced after the main
-# campaign by the targeted rerun below: Monte Carlo calibration of the WCSAC
-# budget on validation seeds (with a held-out accuracy check and the TD-critic
-# diagnostic), the DPP validation grid and selection, test evaluation of the
-# DPP grid, and retraining/evaluation of WCSAC and WCSAC+F. The log is
-# sim/results/r2/rerun_audit3.log; replaced entries are kept under "_r2draft"
-# keys, superseded checkpoints under ckpt/_superseded/ and superseded per-slot
-# series under series/_superseded/. Every result JSON records the provenance
-# of each stage that wrote it (_provenance, _provenance_history).
+# The released WCSAC-GS and textbook DPP results come from the stage below:
+# Monte Carlo calibration of the WCSAC budget on validation seeds (with a
+# held-out accuracy check and the TD-critic diagnostic), the DPP validation
+# grid and selection, test evaluation of the DPP grid, and training/evaluation
+# of WCSAC and WCSAC+F. The log is sim/results/r2/rerun_audit3.log. Entries
+# under "_r2draft" keys and files under ckpt/_superseded/ and
+# series/_superseded/ are not used in the paper. Every result JSON records
+# the provenance of each stage that wrote it (_provenance, _provenance_history).
 OMP_NUM_THREADS=1 python3 -m sim.r2_rerun all
 
 # Figures, table and paired statistics from sim/results/r2

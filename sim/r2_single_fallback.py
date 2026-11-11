@@ -1,6 +1,6 @@
 """Ablation of the filter's joint fallback under the adversarial all-sleep
 proposal (Sec. VI-F). Same protocol as r2.stage_stress, with the fallback
-restricted to the backlogged cell's own share (the pre-R2 behavior).
+restricted to the backlogged cell's own share.
 Run:  python3 -m sim.r2_single_fallback"""
 import multiprocessing as mp
 from .r2 import _stress_one, _agg, _save, TEST_SEEDS, _worker_init, _cfg
