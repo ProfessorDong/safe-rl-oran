@@ -94,3 +94,11 @@ response_letter*
 main_diff*
 # Internal audit of the manuscript (private)
 audit/
+
+# Camera-ready package (contains the unpublished manuscript)
+camera_ready/
+
+# Personal files used for the camera-ready package
+Signature.jpg
+Dong_Photo*
+overlenght-page-charge-form-*.pdf

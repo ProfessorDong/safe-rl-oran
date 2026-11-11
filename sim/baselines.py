@@ -95,8 +95,9 @@ def _model_based_rollout(ctl, env, n_slots: int):
 
 
 class ThresholdHeuristic:
-    """Hysteretic threshold: wake all cells at full phi if any q > q_hi,
-    sleep when q < q_lo. Buffer thresholds tuned to be vendor-style."""
+    """Per-cell hysteretic threshold: a cell wakes at full share when its own
+    backlog exceeds q_hi, sleeps when it falls below q_lo, and otherwise keeps
+    its previous mode. Buffer thresholds tuned to be vendor-style."""
     name = "Threshold"
 
     def __init__(self, cfg: SimCfg, q_lo_Mb: float = 1.0, q_hi_Mb: float = 5.0,
@@ -111,7 +112,7 @@ class ThresholdHeuristic:
 
     def act(self, state: np.ndarray, q_phys: np.ndarray,
             stochastic: bool = True):
-        # Hysteresis: if any cell crosses q_hi, all wake; if all below q_lo, all sleep.
+        # Per-cell hysteresis on each cell's own backlog.
         for b in range(self.cfg.topo.B):
             if q_phys[b] > self.q_hi:
                 self._mode[b] = 1.0
@@ -193,10 +194,12 @@ def run_episode(ctl, env: CellularEnv, cfg: SimCfg, seed: int,
 class AlwaysOn:
     """All cells awake at full resource share.
 
-    The maximum-service, maximum-energy reference. It is also the CVaR-optimal
-    policy in this model, so it fixes the right-hand end of the feasible range
-    for the risk budget Gamma: no policy can achieve a smaller CVaR, hence a
-    budget below its CVaR is infeasible by construction.
+    The maximum-service, maximum-energy reference. When it keeps the queues
+    stable its CVaR is a feasible witness for any budget at or above it, and
+    it attains the minimum CVaR only among policies that never put a cell to
+    sleep (Proposition 2). Sleeping policies can do better, so a budget below
+    its CVaR is not certified infeasible; the certified floor is Gamma_0
+    (Proposition 1).
     """
     name = "AlwaysOn"
 

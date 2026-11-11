@@ -182,14 +182,16 @@ class AlgoCfg:
     fixed_lambda: float = -1.0   # if >= 0, freeze dual lambda at this value (no dual ascent)
     fixed_tau: float = -1.0      # if >= 0, freeze CVaR threshold tau at this value (no tau-update)
 
-    # Cor. 2 / Prop. 1 verification knob.
-    # V is the energy weight in the actor cost  c_lambda = V * P_RAN + lam * g_tau.
+    # Energy weight V in the actor cost  c_lambda = V * P_RAN + lam * g_tau.
     # Default 1e-3 normalizes power (~1000W) to be commensurable with g_tau (~3-10).
-    # Sweeping V tests the [O(1/V), O(1)] asymptotic tradeoff of Corollary 2.
+    # (Legacy ablation knob. The R1 [O(1/V), O(1)] energy-gap tradeoff it was
+    # swept to test is withdrawn in R2; with two critics and standardized
+    # advantage mixing a positive V cancels in the actor update.)
     V_energy_weight: float = 1.0e-3
 
-    # Theorem 2 / Theorem 3 verification: diminishing Robbins-Monro stepsize schedule.
-    # When True, alpha_t/beta_t/gamma_t decay as t^{-exponent}; uncaps the dual too.
+    # Legacy R1 ablation (sim/verification.py): polynomial decay t^{-exponent}
+    # for the tau and dual steps instead of the default 1/(1 + 1e-4 t). Not
+    # used by any R2 run; R2 proves no convergence of the learning recursion.
     diminishing_schedule: bool = False
     diminishing_alpha_exp: float = 0.55    # actor exponent (informational; actor LR kept constant in PPO)
     diminishing_beta_exp:  float = 0.55    # dual+tau exponent; p in (0.5, 1] satisfies Robbins-Monro

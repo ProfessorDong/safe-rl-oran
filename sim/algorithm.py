@@ -208,9 +208,9 @@ class SafeRLController:
         cfg = self.cfg.algo
         t = max(self.t_slot, 1)
         if cfg.diminishing_schedule:
-            # Theory-aligned Robbins-Monro: alpha_t = c / (1+t)^p with
-            # beta exponent (slow timescale) > alpha exponent (faster).
-            # Verifies Theorem 2 hypotheses under uncapped dual.
+            # Legacy R1 ablation (sim/verification.py): polynomial decay
+            # alpha_t = c / (1+t)^p. Not used by any R2 run; R2 proves no
+            # convergence of the learning recursion.
             alpha_t = cfg.lr_tau  / (1.0 + t) ** cfg.diminishing_beta_exp
             beta_t  = cfg.lr_dual / (1.0 + t) ** cfg.diminishing_beta_exp
         else:
