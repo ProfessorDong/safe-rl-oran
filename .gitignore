@@ -108,3 +108,12 @@ CopyrightReceipt*.pdf
 
 # Submission proofs downloaded from the IEEE Author Portal (named by submission ID)
 /????????-????-????-????-????????????.pdf
+
+# IEEE page proofs and the author corrections (private)
+proof/
+TCCN_*.pdf
+Track_TCCN*.pdf
+TCCN2026_*_AU.pdf
+
+# Published article from IEEE Xplore (IEEE copyright; not to be redistributed)
+Lyapunov-Guided_Safe_Reinforcement_Learning*.pdf

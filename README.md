@@ -5,7 +5,9 @@ Reference simulator and reproducible numerical results for the paper
 > **Lyapunov-Guided Safe Reinforcement Learning and Risk-Budget Feasibility
 > for Energy-Aware O-RAN Scheduling**
 > Liang Dong, Senior Member, IEEE.
-> Accepted for publication, *IEEE Transactions on Cognitive Communications and Networking*.
+> *IEEE Transactions on Cognitive Communications and Networking*, vol. 12,
+> pp. 13667–13682, 2026, doi:
+> [10.1109/TCCN.2026.3754550](https://doi.org/10.1109/TCCN.2026.3754550).
 
 The codebase implements a primal-dual actor-critic for a K-cell O-RAN cluster
 with inter-cell offloading. A PyTorch policy is constrained by a CVaR budget on
@@ -215,6 +217,8 @@ MIT. See `LICENSE`.
              Feasibility for Energy-Aware {O-RAN} Scheduling},
   journal = {IEEE Transactions on Cognitive Communications and Networking},
   year    = {2026},
-  note    = {Accepted for publication.}
+  volume  = {12},
+  pages   = {13667--13682},
+  doi     = {10.1109/TCCN.2026.3754550}
 }
 ```
